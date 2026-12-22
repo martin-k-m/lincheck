@@ -136,6 +136,14 @@ and are not in CI; their logs are in `runs/`.
 Exit status: 0 clean, 1 violation, 2 inconclusive (coverage floor missed or
 search budget exhausted). Inconclusive does not share an exit code with clean.
 
+## Add a target
+
+1. Create `targets/<name>/<name>.go` and implement the interfaces in the adapter
+   section above.
+2. Add a `case "<name>":` to the `switch` in `cmd/lincheck/main.go`.
+3. Run `go run ./cmd/lincheck -target <name> -schedules 10` and keep the log under
+   `runs/`.
+
 ## Results
 
 - [RESULTS-etcd.md](RESULTS-etcd.md) — clean
