@@ -130,6 +130,9 @@ go run ./cmd/lincheck -target consul -schedules 10
 go run ./cmd/lincheck -target redis -schedules 10 -ops 400 -think 30ms
 ```
 
+CI runs `go vet` and `go test ./...`. The etcd, Consul and Redis runs need Docker
+and are not in CI; their logs are in `runs/`.
+
 Exit status: 0 clean, 1 violation, 2 inconclusive (coverage floor missed or
 search budget exhausted). Inconclusive does not share an exit code with clean.
 
