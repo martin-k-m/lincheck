@@ -552,7 +552,11 @@ func (c *Cluster) pauseLeader() lincheck.Fault {
 func (c *Cluster) partitionLeader() lincheck.Fault {
 	return &leaderFault{
 		name: "partition(current leader from cluster, clients still reach it)", c: c,
-		on:  func(ctx context.Context, i int) error { return sh(ctx, "ip", "link", "set", fmt.Sprintf("vc%d", i), "down") },
-		off: func(ctx context.Context, i int) error { return sh(ctx, "ip", "link", "set", fmt.Sprintf("vc%d", i), "up") },
+		on: func(ctx context.Context, i int) error {
+			return sh(ctx, "ip", "link", "set", fmt.Sprintf("vc%d", i), "down")
+		},
+		off: func(ctx context.Context, i int) error {
+			return sh(ctx, "ip", "link", "set", fmt.Sprintf("vc%d", i), "up")
+		},
 	}
 }
