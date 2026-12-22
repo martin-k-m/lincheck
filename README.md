@@ -3,6 +3,17 @@
 A single-key linearizability checker and fault-injection harness you can point at
 someone else's system.
 
+Against a 3-node etcd 3.5.17 cluster, 10 fault-injected schedules:
+
+```
+==== totals over 10 schedules ====
+operations recorded: 7200, completed: 7055, in doubt: 145, faults injected: 34
+result: no linearizability violation found
+```
+
+Full run: [runs/etcd.txt](runs/etcd.txt). The Redis run finds violations, as
+Redis documents ([RESULTS-redis.md](RESULTS-redis.md)).
+
 The checker is the Wing-Gong search, the same algorithm porcupine implements and
 etcd's own robustness suite uses. The algorithm is not the interesting part. The
 interesting parts are the two soundness rules it enforces, both of which exist
