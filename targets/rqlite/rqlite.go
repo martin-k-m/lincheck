@@ -274,7 +274,20 @@ func (c *Cluster) Clients(_ context.Context, n int) ([]lincheck.Client, error) {
 	return out, nil
 }
 
+// Faults returns the fault set. LINCHECK_RQLITE_FAULTS narrows it for a
+// targeted run: "pause-leader", "partition-leader" or "leader" (both). These
+// find the current leader first and then act on it, which is the case a
+// documented stale read needs, because only a leader that is cut off or frozen
+// can keep believing it is the leader after another node has taken over.
 func (c *Cluster) Faults() []lincheck.Fault {
+	switch os.Getenv("LINCHECK_RQLITE_FAULTS") {
+	case "pause-leader":
+		return []lincheck.Fault{c.pauseLeader()}
+	case "partition-leader":
+		return []lincheck.Fault{c.partitionLeader()}
+	case "leader":
+		return []lincheck.Fault{c.pauseLeader(), c.partitionLeader()}
+	}
 	var out []lincheck.Fault
 	for i := 0; i < 3; i++ {
 		i := i
@@ -466,4 +479,80 @@ func (c *Client) Get(ctx context.Context, key string) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	return v, true, nil
+}
+
+// findLeader asks each node over the client network which one reports itself
+// as the Raft leader. It skips nodes that do not answer within a second.
+func (c *Cluster) findLeader(ctx context.Context) (int, error) {
+	for i := 0; i < 3; i++ {
+		rctx, cancel := context.WithTimeout(ctx, time.Second)
+		req, err := http.NewRequestWithContext(rctx, http.MethodGet, fmt.Sprintf("http://%s:4001/status", clientIP(i)), nil)
+		if err != nil {
+			cancel()
+			return -1, err
+		}
+		resp, err := c.http.Do(req)
+		if err != nil {
+			cancel()
+			continue
+		}
+		var st struct {
+			Store struct {
+				Raft struct {
+					State string `json:"state"`
+				} `json:"raft"`
+			} `json:"store"`
+		}
+		err = json.NewDecoder(resp.Body).Decode(&st)
+		resp.Body.Close()
+		cancel()
+		if err == nil && st.Store.Raft.State == "Leader" {
+			return i, nil
+		}
+	}
+	return -1, fmt.Errorf("no node reports itself as leader")
+}
+
+type leaderFault struct {
+	name    string
+	c       *Cluster
+	on, off func(ctx context.Context, i int) error
+	mu      sync.Mutex
+	target  int
+}
+
+func (f *leaderFault) Name() string { return f.name }
+
+func (f *leaderFault) Inject(ctx context.Context) error {
+	i, err := f.c.findLeader(ctx)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	f.target = i
+	f.mu.Unlock()
+	return f.on(ctx, i)
+}
+
+func (f *leaderFault) Recover(ctx context.Context) error {
+	f.mu.Lock()
+	i := f.target
+	f.mu.Unlock()
+	return f.off(ctx, i)
+}
+
+func (c *Cluster) pauseLeader() lincheck.Fault {
+	return &leaderFault{
+		name: "pause(current leader)", c: c,
+		on:  func(_ context.Context, i int) error { return c.signal(i, syscall.SIGSTOP, true) },
+		off: func(_ context.Context, i int) error { return c.signal(i, syscall.SIGCONT, false) },
+	}
+}
+
+func (c *Cluster) partitionLeader() lincheck.Fault {
+	return &leaderFault{
+		name: "partition(current leader from cluster, clients still reach it)", c: c,
+		on:  func(ctx context.Context, i int) error { return sh(ctx, "ip", "link", "set", fmt.Sprintf("vc%d", i), "down") },
+		off: func(ctx context.Context, i int) error { return sh(ctx, "ip", "link", "set", fmt.Sprintf("vc%d", i), "up") },
+	}
 }
