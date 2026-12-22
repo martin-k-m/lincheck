@@ -22,6 +22,7 @@ import (
 	"github.com/martin-k-m/lincheck/targets/consul"
 	"github.com/martin-k-m/lincheck/targets/etcd"
 	"github.com/martin-k-m/lincheck/targets/redis"
+	"github.com/martin-k-m/lincheck/targets/rqlite"
 )
 
 func main() {
@@ -49,7 +50,7 @@ func runMain() (code int) {
 
 func run() int {
 	var (
-		targetName = flag.String("target", "etcd", "target: etcd, consul, redis")
+		targetName = flag.String("target", "etcd", "target: etcd, consul, redis, rqlite (linearizable reads), rqlite-strong, rqlite-weak")
 		schedules  = flag.Int("schedules", 5, "number of seeded schedules to run")
 		seed0      = flag.Int64("seed", 1, "first seed; schedule i uses seed+i")
 		clients    = flag.Int("clients", 6, "concurrent clients")
@@ -67,10 +68,13 @@ func run() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	if err := dockerfault.Available(ctx); err != nil {
-		fatal("docker is required: %v", err)
+	dv := "not used"
+	if !strings.HasPrefix(*targetName, "rqlite") {
+		if err := dockerfault.Available(ctx); err != nil {
+			fatal("docker is required: %v", err)
+		}
+		dv, _ = dockerfault.ServerVersion(ctx)
 	}
-	dv, _ := dockerfault.ServerVersion(ctx)
 
 	var target lincheck.Target
 	switch *targetName {
@@ -80,6 +84,12 @@ func run() int {
 		target = consul.New()
 	case "redis":
 		target = redis.New()
+	case "rqlite":
+		target = rqlite.New("linearizable")
+	case "rqlite-strong":
+		target = rqlite.New("strong")
+	case "rqlite-weak":
+		target = rqlite.New("weak")
 	default:
 		fatal("unknown target %q", *targetName)
 	}
