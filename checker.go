@@ -2,6 +2,7 @@ package lincheck
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"time"
 	"unsafe"
@@ -81,8 +82,17 @@ func apply(s register, op Op) (next register, ok bool) {
 	return s, false
 }
 
+// minimizeBudget caps how long a violating history is shrunk. A long history
+// needs more than the default: LINCHECK_MINIMIZE_BUDGET (a Go duration, for
+// example 5m) raises it, and the per-key -budget must be at least as large.
+var minimizeBudget = func() time.Duration {
+	if d, err := time.ParseDuration(os.Getenv("LINCHECK_MINIMIZE_BUDGET")); err == nil && d > 0 {
+		return d
+	}
+	return 3 * time.Second
+}()
+
 const (
-	minimizeBudget = 3 * time.Second
 	// DefaultBudget is the per-key wall-clock limit on the search.
 	DefaultBudget = 60 * time.Second
 )
