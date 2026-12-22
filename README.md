@@ -122,15 +122,17 @@ fault schedule that cannot be written down cannot be reproduced.
 
 ## Running it
 
-`go test ./...` needs nothing but Go. Every target below needs a running Docker
-daemon and pulls its own image on first use, because the adapters create and
-destroy real containers.
+`go test ./...` needs nothing but Go. The etcd, Consul and Redis targets need a
+running Docker daemon and pull their own image on first use, because the adapters
+create and destroy real containers. The rqlite target needs no Docker, only Linux
+with `unshare`, `ip` and `nsenter`.
 
 ```
 go test ./...                                   # the checker's own regression suite
 go run ./cmd/lincheck -target etcd -schedules 10
 go run ./cmd/lincheck -target consul -schedules 10
 go run ./cmd/lincheck -target redis -schedules 10 -ops 400 -think 30ms
+unshare -Urnm go run ./cmd/lincheck -target rqlite -schedules 20   # Linux, no Docker, see RESULTS-rqlite.md
 ```
 
 CI runs `go vet` and `go test ./...`. The etcd, Consul and Redis runs need Docker
@@ -154,6 +156,9 @@ search budget exhausted). Inconclusive does not share an exit code with clean.
 - [RESULTS-redis.md](RESULTS-redis.md) — violations found, exactly as Redis
   documents. This target exists to prove the checker detects, not to report a
   discovery.
+- [RESULTS-rqlite.md](RESULTS-rqlite.md): no violation at the `linearizable` and `strong`
+  levels in a small run (no Docker, Linux network namespaces). The `weak` level, which rqlite
+  documents as not linearizable, did show violations in the control run.
 - [RESULTS-hosted-service.md](RESULTS-hosted-service.md), not run, and why.
 
 Finding nothing against etcd and Consul is the expected outcome. Both are mature
