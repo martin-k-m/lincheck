@@ -1,5 +1,8 @@
 # lincheck
 
+[![CI](https://github.com/martin-k-m/lincheck/actions/workflows/ci.yml/badge.svg)](https://github.com/martin-k-m/lincheck/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A single-key linearizability checker and fault-injection harness you can point at
 someone else's system.
 
