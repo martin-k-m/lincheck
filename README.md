@@ -14,6 +14,9 @@ result: no linearizability violation found
 Full run: [runs/etcd.txt](runs/etcd.txt). The Redis run finds violations, as
 Redis documents ([RESULTS-redis.md](RESULTS-redis.md)).
 
+The checker was extracted from [quorum](https://github.com/martin-k-m/quorum), a
+Raft key-value store whose tests use the same search.
+
 The checker is the Wing-Gong search, the same algorithm porcupine implements and
 etcd's own robustness suite uses. The algorithm is not the interesting part. The
 interesting parts are the two soundness rules it enforces, both of which exist
