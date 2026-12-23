@@ -1,3 +1,5 @@
+> **Moved.** This project now lives in [mkm-raft/lincheck](https://github.com/martin-k-m/mkm-raft/tree/main/lincheck). This copy is kept so old links still work.
+
 # lincheck
 
 [![CI](https://github.com/martin-k-m/lincheck/actions/workflows/ci.yml/badge.svg)](https://github.com/martin-k-m/lincheck/actions/workflows/ci.yml)
